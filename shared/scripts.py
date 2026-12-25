@@ -30,6 +30,8 @@ def installed(windows):
 def source(command, windows):
     if not windows and command in ("pc", "vienna"):
         return ROOT / "macos" / "pc" / "pc"
+    if not windows and command == "record":
+        return ROOT / "macos" / "record" / "record"
     for folder in ("shared", "windows"):
         path = ROOT / folder / f"{command}.py"
         if path.is_file():

@@ -1,0 +1,46 @@
+#!/bin/sh
+# record — record the microphone until Ctrl-C or until the lid closes, with no time limit.
+# Usage: record [FILE.m4a]. The default is "~/Files/Recording <date> <time>.m4a".
+set -u
+
+case ${1:-} in
+  -h|--help) sed -n '2,3s/^# //p' "$0"; exit 0 ;;
+esac
+out=${1:-$HOME/Files/Recording $(date '+%Y-%m-%d %H-%M').m4a}
+
+# The lid state stays true to the hardware while something else keeps the Mac awake.
+lid_closed() { ioreg -r -k AppleClamshellState -d 4 | grep -q '"AppleClamshellState" = Yes'; }
+
+if lid_closed; then echo "record: the lid is closed, so nothing was recorded" >&2; exit 1; fi
+
+# Fragments keep the file playable even if ffmpeg is killed.
+ffmpeg -nostdin -hide_banner -loglevel error -f avfoundation -i ':default' -vn -ac 1 -c:a aac -b:a 96k \
+  -movflags +frag_keyframe+empty_moov+default_base_moof -frag_duration 10000000 -flush_packets 1 -n "$out" &
+pid=$!
+reason=
+trap 'reason="stopped"; kill "$pid" 2>/dev/null' INT TERM HUP
+caffeinate -i -w "$pid" &
+
+echo "Recording to $out (PID $$). Ctrl-C or closing the lid stops it."
+last=$(date +%s)
+while kill -0 "$pid" 2>/dev/null; do
+  now=$(date +%s)
+  # A jump in the clock means the Mac slept before a check saw the lid closed.
+  if lid_closed; then reason="the lid closed"; elif [ $((now - last)) -gt 10 ]; then reason="the Mac slept"; fi
+  [ -n "$reason" ] && break
+  last=$now
+  sleep 1
+done
+
+kill "$pid" 2>/dev/null
+tries=0
+while kill -0 "$pid" 2>/dev/null; do
+  # An ffmpeg stuck opening the microphone, as behind a permission prompt, ignores the request.
+  tries=$((tries + 1))
+  [ "$tries" -gt 50 ] && kill -9 "$pid" 2>/dev/null
+  sleep 0.2
+done
+if [ ! -s "$out" ]; then echo "record: no audio arrived; allow this app to use the microphone" >&2; exit 1; fi
+
+if [ -z "$reason" ]; then echo "record: ffmpeg ended on its own" >&2; exit 1; fi
+echo "Saved $out ($reason)."

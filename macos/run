@@ -1,7 +1,7 @@
 #!/bin/sh
 # macOS launcher: every macos/bin/<command> is the same line and passes its own name here. This
 # records the run in the usage log (format in shared/utilkit/usage.py), then starts the command:
-# pc and vienna directly, everything else through uv in shared/'s environment.
+# pc, vienna and record directly, everything else through uv in shared/'s environment.
 here=$(cd "$(dirname "$0")" && pwd -P)
 command=$1
 shift
@@ -17,5 +17,6 @@ if [ -t 0 ]; then from=terminal; else from=script; fi
 case $command in
   pc) exec "$here/pc/pc" "$@" ;;
   vienna) PC_TARGET=vienna exec "$here/pc/pc" "$@" ;;
+  record) exec "$here/record/record" "$@" ;;
   *) exec uv run --quiet --project "$here/../shared" "$here/../shared/$command.py" "$@" ;;
 esac

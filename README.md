@@ -29,6 +29,7 @@ windows/bin/     .bat launchers, the folder Windows has on PATH
 macos/run        the macOS runner every launcher calls
 macos/power-log/ logs battery drain and the apps behind it every 5 minutes
 macos/pc/        pc, every way from the Mac into the Windows PC
+macos/record/    record, the Mac's microphone recorder
 macos/bin/       launchers, the folder the Mac has on PATH
 ```
 
@@ -87,6 +88,15 @@ reaches the local network, so from outside home a device there has to send it.
 
 Everything runs over Tailscale and `ssh pc`; the setup itself lives in mac-setup (README, "The
 Windows PC") and new-pc-setup (`scripts/remote-access.ps1`).
+
+### Recording (macOS)
+
+| Command | Description |
+| --- | --- |
+| `record [FILE.m4a]` | Record the microphone, with no time limit, until Ctrl-C or until the lid closes. The default file is `~/Files/Recording <date> <time>.m4a`. |
+
+Closing the lid ends the recording even when something such as Awake keeps the Mac running.
+Needs `ffmpeg`.
 
 ### Windows
 
