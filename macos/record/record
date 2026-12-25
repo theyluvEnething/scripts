@@ -11,24 +11,43 @@ out=${1:-$HOME/Files/Recording $(date '+%Y-%m-%d %H-%M').m4a}
 # The lid state stays true to the hardware while something else keeps the Mac awake.
 lid_closed() { ioreg -r -k AppleClamshellState -d 4 | grep -q '"AppleClamshellState" = Yes'; }
 
+# macOS hands an app without microphone access pure silence, or nothing at all, instead of an error.
+silent() {
+  peak=$(ffmpeg -nostdin -hide_banner -i "$out" -af volumedetect -f null - 2>&1 | sed -n 's/.*max_volume: \(-*[0-9]*\).*/\1/p')
+  [ "${peak:--91}" -lt -80 ]
+}
+
 if lid_closed; then echo "record: the lid is closed, so nothing was recorded" >&2; exit 1; fi
 
-# Fragments keep the file playable even if ffmpeg is killed.
+# Fragments keep the file playable even if ffmpeg is killed. A second signal makes ffmpeg drop the
+# end of the file, so set -m keeps the terminal's Ctrl-C away from it and only the kill below stops it.
+set -m
 ffmpeg -nostdin -hide_banner -loglevel error -f avfoundation -i ':default' -vn -ac 1 -c:a aac -b:a 96k \
   -movflags +frag_keyframe+empty_moov+default_base_moof -frag_duration 10000000 -flush_packets 1 -n "$out" &
 pid=$!
+set +m
 reason=
-trap 'reason="stopped"; kill "$pid" 2>/dev/null' INT TERM HUP
+trap 'reason="stopped"' INT TERM HUP
 caffeinate -i -w "$pid" &
 
 echo "Recording to $out (PID $$). Ctrl-C or closing the lid stops it."
-last=$(date +%s)
+start=$(date +%s)
+last=$start
+sound=
 while kill -0 "$pid" 2>/dev/null; do
   now=$(date +%s)
   # A jump in the clock means the Mac slept before a check saw the lid closed.
   if lid_closed; then reason="the lid closed"; elif [ $((now - last)) -gt 10 ]; then reason="the Mac slept"; fi
   [ -n "$reason" ] && break
   last=$now
+  if [ -z "$sound" ] && [ $((now - start)) -ge 15 ]; then
+    if silent; then
+      sound=no
+      echo "record: WARNING, no sound in the first 15 seconds. Unmute the microphone or allow this app to use it. Still recording." >&2
+    else
+      sound=yes
+    fi
+  fi
   sleep 1
 done
 
@@ -43,4 +62,5 @@ done
 if [ ! -s "$out" ]; then echo "record: no audio arrived; allow this app to use the microphone" >&2; exit 1; fi
 
 if [ -z "$reason" ]; then echo "record: ffmpeg ended on its own" >&2; exit 1; fi
+if [ "$sound" != yes ] && silent; then echo "record: saved $out ($reason), but it is completely silent" >&2; exit 1; fi
 echo "Saved $out ($reason)."

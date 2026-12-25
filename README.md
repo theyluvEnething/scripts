@@ -96,6 +96,8 @@ Windows PC") and new-pc-setup (`scripts/remote-access.ps1`).
 | `record [FILE.m4a]` | Record the microphone, with no time limit, until Ctrl-C or until the lid closes. The default file is `~/Files/Recording <date> <time>.m4a`. |
 
 Closing the lid ends the recording even when something such as Awake keeps the Mac running.
+After 15 seconds without any sound it warns and keeps recording; a file that is silent to the end
+makes it exit 1.
 Needs `ffmpeg`.
 
 ### Windows
