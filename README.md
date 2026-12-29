@@ -24,7 +24,7 @@ shared/          Python tools that run on Windows and macOS, one .py per command
 shared/run.py    the Windows runner every .bat launcher calls
 shared/utilkit/  shared library imported by every tool
 shared/tests/    unit tests
-windows/         Windows-only tools: admin, restart-fortnite, t3-pair
+windows/         Windows-only tools: admin, app-profile, restart-fortnite, t3-pair
 windows/bin/     .bat launchers, the folder Windows has on PATH
 macos/run        the macOS runner every launcher calls
 macos/power-log/ logs battery drain and the apps behind it every 5 minutes
@@ -88,6 +88,15 @@ reaches the local network, so from outside home a device there has to send it.
 
 Everything runs over Tailscale and `ssh pc`; the setup itself lives in mac-setup (README, "The
 Windows PC") and new-pc-setup (`scripts/remote-access.ps1`).
+
+### App profiles (Windows)
+
+| Command | Description |
+| --- | --- |
+| `app-profile add claude Work` | Add "Claude - Work" to the Start menu: the same app with its own sign-in and data. `chatgpt` works too. |
+| `app-profile rename claude Work Studio` | Change the name. Sign-in and chats stay. |
+| `app-profile remove claude Studio` | Take the entry away. Its data stays in `~/AppProfiles`. |
+| `app-profile list` | Show every profile. |
 
 ### Recording (macOS)
 
