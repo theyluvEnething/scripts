@@ -95,6 +95,7 @@ Windows PC") and new-pc-setup (`scripts/remote-access.ps1`).
 | --- | --- |
 | `app-profile add claude Work` | Add "Claude - Work" to the Start menu: the same app with its own sign-in and data. `chatgpt` works too. |
 | `app-profile rename claude Work Studio` | Change the name. Sign-in and chats stay. |
+| `app-profile sync claude Work` | Close that app, copy my settings and chat list from the first profile, and open it again. Sign in there first. Permission modes are not copied. |
 | `app-profile remove claude Studio` | Take the entry away. Its data stays in `~/AppProfiles`. |
 | `app-profile list` | Show every profile. |
 
